@@ -1,0 +1,20 @@
+{
+  "name": "busybar-railway",
+  "private": true,
+  "version": "1.0.0",
+  "description": "A night train crossing a quiet valley, looping on the BUSY Bar's 72x16 display",
+  "license": "MIT",
+  "type": "module",
+  "engines": {
+    "node": "^22.23.4 || ^24.22.1 || >=26.12.1"
+  },
+  "scripts": {
+    "build": "tsx scripts/build.ts",
+    "typecheck": "tsc"
+  },
+  "devDependencies": {
+    "@types/node": "^22.20.5",
+    "tsx": "^4.23.15",
+    "typescript": "^7.0.2"
+  }
+}
