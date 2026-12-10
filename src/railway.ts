@@ -23,7 +23,6 @@ const SLATE = hex('#5e6881');
 const SLATE_DARK = hex('#3a4151');
 const GLASS = hex('#141826');
 const BAND = hex('#e3cc88');
-const PASSENGER = hex('#8a5560');
 const HEADLIGHT = hex('#fff7b2');
 const TAIL_LIGHT = hex('#d8343f');
 const TOWN_LIGHT = hex('#ffb14a');
@@ -40,7 +39,6 @@ const cloud = makeLoopedNoise2D(0x7a11);
 
 interface Train {
   dir: 1 | -1;
-  cars: number;
   start: number;
   duration: number;
 }
@@ -58,7 +56,7 @@ const CAR = [
   'LLLLLLLLLLLLLLL',
   'LLLLLLLLLLLLLLL',
   'SBBBBBBBBBBBBBS',
-  'SSSSSSSSSSSSSSS',
+  'SBBBBBBBBBBBBBS',
   'DDDDDDDDDDDDDDD',
 ];
 const PAINT: Record<string, RGB> = {
@@ -74,17 +72,15 @@ const GANGWAY = 1;
 const CAB_BOGIES = [5, 12];
 const CAR_BOGIES = [2, CAR_LEN - 5];
 const SPEED = 0.5;
+const TRAIN_LEN = 2 * CAB_LEN + CAR_LEN + 2 * GANGWAY;
 
-const trainLength = (cars: number): number => 2 * CAB_LEN + cars * CAR_LEN + (cars + 1) * GANGWAY;
-
-const service = (dir: 1 | -1, cars: number, start: number): Train => ({
+const service = (dir: 1 | -1, start: number): Train => ({
   dir,
-  cars,
   start,
-  duration: Math.round((W + trainLength(cars) + 1) / SPEED),
+  duration: Math.round((W + TRAIN_LEN + 1) / SPEED),
 });
 
-const TRAINS: Train[] = [service(1, 3, 60), service(-1, 2, 520)];
+const TRAINS: Train[] = [service(1, 60), service(-1, 520)];
 
 function drawUnit(c: Canvas, sprite: string[], offset: number, n: number, dir: 1 | -1, rear: boolean): void {
   const len = sprite[0]!.length;
@@ -112,30 +108,22 @@ function gangway(c: Canvas, offset: number, n: number, dir: 1 | -1): void {
 function drawTrain(c: Canvas, train: Train, nose: number): void {
   const { dir } = train;
   const n = Math.round(nose);
-  const length = trainLength(train.cars);
+  const car = CAB_LEN + GANGWAY;
+  const rearCab = car + CAR_LEN + GANGWAY;
 
   drawUnit(c, CAB, 0, n, dir, false);
-  let offset = CAB_LEN;
-  for (let i = 0; i < train.cars; i++) {
-    gangway(c, offset, n, dir);
-    offset += GANGWAY;
-    drawUnit(c, CAR, offset, n, dir, false);
-    for (const seat of [3 + ((i * 5) % 6), 9 + ((i * 3) % 3)]) {
-      c.blend(n - dir * (offset + seat), BODY_TOP + 3, PASSENGER, 0.85);
-    }
-    for (let x = 2; x < CAR_LEN - 2; x++) c.add(n - dir * (offset + x), RAIL_Y + 1, BAND, 0.05);
-    offset += CAR_LEN;
-  }
-  gangway(c, offset, n, dir);
-  offset += GANGWAY;
-  drawUnit(c, CAB, offset, n, dir, true);
+  gangway(c, CAB_LEN, n, dir);
+  drawUnit(c, CAR, car, n, dir, false);
+  for (let x = 2; x < CAR_LEN - 2; x++) c.add(n - dir * (car + x), RAIL_Y + 1, BAND, 0.05);
+  gangway(c, car + CAR_LEN, n, dir);
+  drawUnit(c, CAB, rearCab, n, dir, true);
 
   for (let i = 1; i < 11; i++) {
     const falloff = (1 - i / 11) ** 2.2;
     c.add(n + dir * i, RAIL_Y, HEADLIGHT, falloff * 0.32);
     c.add(n + dir * i, RAIL_Y - 1, HEADLIGHT, falloff * 0.15);
   }
-  const tail = n - dir * (length - 1);
+  const tail = n - dir * (TRAIN_LEN - 1);
   for (let i = 1; i < 4; i++) c.add(tail - dir * i, RAIL_Y, TAIL_LIGHT, 0.18 / i);
 
   for (let x = Math.min(n, tail) - 2; x <= Math.max(n, tail) + 2; x++) {
@@ -147,7 +135,7 @@ function drawTrain(c: Canvas, train: Train, nose: number): void {
 function nosePosition(train: Train, frame: number): number | null {
   if (frame < train.start || frame > train.start + train.duration) return null;
   const p = (frame - train.start) / train.duration;
-  const travel = W + trainLength(train.cars) + 1;
+  const travel = W + TRAIN_LEN + 1;
   return train.dir === 1 ? -1 + p * travel : W - p * travel;
 }
 
@@ -234,7 +222,7 @@ export const railway: Scene = {
     const APPROACH = 26;
     const lamp = noses.some((nose, i) => {
       if (nose === null) return false;
-      const tail = nose - TRAINS[i]!.dir * (trainLength(TRAINS[i]!.cars) - 1);
+      const tail = nose - TRAINS[i]!.dir * (TRAIN_LEN - 1);
       return Math.max(nose, tail) > -APPROACH && Math.min(nose, tail) < W + APPROACH;
     })
       ? SIGNAL_STOP
