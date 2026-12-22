@@ -21,6 +21,7 @@ clear it) and, with --brightness, that the brightness has not drifted.
 """
 import argparse
 import hashlib
+import http.client
 import json
 import os
 import signal
@@ -78,8 +79,11 @@ class Bar:
         if body is not None:
             headers["Content-Type"] = content_type
         request = urllib.request.Request(self.base + path, data=body, headers=headers, method=method)
-        with urllib.request.urlopen(request, timeout=timeout) as response:
-            return response.read()
+        try:
+            with urllib.request.urlopen(request, timeout=timeout) as response:
+                return response.read()
+        except http.client.HTTPException as error:
+            raise ConnectionError(f"broken response: {error!r}") from error
 
     def version(self):
         return json.loads(self.request("GET", "/version"))
